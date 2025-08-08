@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامه دسکتاپ برنامه‌ریزی نئونی</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Vazirmatn) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <!-- SheetJS (xlsx) for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        /* --- NEON THEME --- */
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #111827;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: #e5e7eb;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .neon-card {
+            background: rgba(31, 41, 55, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 231, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 231, 255, 0.1), 0 0 30px rgba(0, 231, 255, 0.05);
+        }
+
+        .neon-button {
+            transition: all 0.3s ease;
+            border: 1px solid;
+            text-shadow: 0 0 5px;
+        }
+        .neon-button-cyan {
+            border-color: #22d3ee;
+            color: #22d3ee;
+            box-shadow: 0 0 5px #22d3ee, inset 0 0 5px #22d3ee;
+        }
+        .neon-button-cyan:hover {
+            background-color: #22d3ee;
+            color: #111827;
+            box-shadow: 0 0 20px #22d3ee;
+        }
+        
+        .editable-cell {
+            min-height: 65px;
+            padding: 10px;
+            cursor: default;
+            transition: all 0.3s ease;
+            outline: none;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .delete-item-btn {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(239, 68, 68, 0.5);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+            font-size: 12px;
+            z-index: 10;
+        }
+        .editable-cell:hover .delete-item-btn {
+            opacity: 1;
+            visibility: visible;
+        }
+        .delete-item-btn:hover {
+            background-color: rgba(220, 38, 38, 1);
+            transform: scale(1.1);
+        }
+
+        .overflow-x-auto::-webkit-scrollbar { height: 8px; }
+        .overflow-x-auto::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 10px; }
+        .overflow-x-auto::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 10px; }
+        .overflow-x-auto::-webkit-scrollbar-thumb:hover { background: #0284c7; }
+
+        /* Modal styles */
+        .modal-backdrop { transition: opacity 0.3s ease; }
+        .modal-content { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="relative min-h-screen w-full flex flex-col items-center p-4 sm:p-6 lg:p-8">
+        <main class="w-full max-w-7xl z-10">
+            <div class="text-center mb-6">
+                <h1 class="text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300 mb-3" style="text-shadow: 0 0 15px rgba(0, 231, 255, 0.4);">برنامه هفتگی نئونی</h1>
+                <div id="live-date" class="font-semibold text-lg text-slate-300 tracking-wider"></div>
+            </div>
+            
+            <div class="form-container neon-card p-5 rounded-2xl mb-8 flex flex-wrap items-end justify-center gap-4">
+                <div class="flex-grow min-w-[150px]">
+                    <label for="subject-select" class="block text-sm font-bold text-cyan-400 mb-2">نام درس:</label>
+                    <select id="subject-select" class="w-full p-3 rounded-lg bg-slate-700 border-2 border-slate-600 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500/50 transition">
+                        <option>ریاضی</option><option>شیمی</option><option>فیزیک</option><option>هندسه</option><option>عربی</option><option>فارسی</option><option>تفکر و سواد رسانه</option><option>جغرافیا ایران</option><option>کارگاه کارآفرینی و تولید</option><option>انگلیسی</option><option>دینی</option>
+                    </select>
+                </div>
+                <div class="flex-grow min-w-[150px]">
+                    <label for="day-select" class="block text-sm font-bold text-cyan-400 mb-2">روز هفته:</label>
+                    <select id="day-select" class="w-full p-3 rounded-lg bg-slate-700 border-2 border-slate-600 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500/50 transition">
+                        <option value="0">شنبه</option><option value="1">یکشنبه</option><option value="2">دوشنبه</option><option value="3">سه‌شنبه</option><option value="4">چهارشنبه</option><option value="5">پنجشنبه</option><option value="6">جمعه</option>
+                    </select>
+                </div>
+                <div class="flex-grow min-w-[150px]">
+                    <label for="duration-input" class="block text-sm font-bold text-cyan-400 mb-2">متن دلخواه (اختیاری):</label>
+                    <input type="text" id="duration-input" placeholder="مثلا: امتحان" class="w-full p-3 rounded-lg bg-slate-700 border-2 border-slate-600 text-white focus:border-cyan-500 focus:ring focus:ring-cyan-500/50 transition">
+                </div>
+                <button id="add-button" class="neon-button neon-button-cyan font-bold py-3 px-6 rounded-lg flex-shrink-0 flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>ثبت</span>
+                </button>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl neon-card">
+                <table id="planner-table" class="w-full min-w-[800px] border-collapse">
+                    <thead>
+                        <tr class="text-white">
+                            <th class="p-4 w-16 bg-slate-800/80 rounded-tr-2xl">#</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">شنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">یکشنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">دوشنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">سه‌شنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">چهارشنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700">پنجشنبه</th>
+                            <th class="p-4 bg-slate-800/80 border-r border-slate-700 rounded-tl-2xl">جمعه</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-700">
+                        <!-- Rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="action-buttons flex justify-center items-center gap-4 mt-8">
+                 <button id="export-button" class="neon-button neon-button-cyan font-bold py-3 px-8 rounded-full flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>خروجی اکسل</span>
+                </button>
+                <button id="clear-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-full shadow-lg shadow-red-500/30 transition-all transform hover:scale-105 flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>پاک کردن کل برنامه</span>
+                </button>
+            </div>
+        </main>
+    </div>
+    
+    <!-- FIXED: Confirmation Modal -->
+    <div id="confirm-modal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="modal-content neon-card w-full max-w-sm p-6 rounded-2xl text-center transform scale-95 transition-transform duration-300">
+            <h3 class="text-xl font-bold text-cyan-300 mb-4">تایید عملیات</h3>
+            <p class="text-slate-300 mb-6">آیا مطمئن هستید که می‌خواهید کل برنامه را پاک کنید؟</p>
+            <div class="flex justify-center gap-4">
+                <button id="confirm-yes-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-8 rounded-full shadow-lg shadow-red-500/30 transition-all transform hover:scale-105">بله، پاک کن</button>
+                <button id="confirm-no-button" class="bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-8 rounded-full transition-all transform hover:scale-105">انصراف</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = {
+                tableBody: document.getElementById('table-body'),
+                clearButton: document.getElementById('clear-button'),
+                addButton: document.getElementById('add-button'),
+                exportButton: document.getElementById('export-button'),
+                subjectSelect: document.getElementById('subject-select'),
+                daySelect: document.getElementById('day-select'),
+                durationInput: document.getElementById('duration-input'),
+                liveDate: document.getElementById('live-date'),
+                modal: {
+                    container: document.getElementById('confirm-modal'),
+                    yesButton: document.getElementById('confirm-yes-button'),
+                    noButton: document.getElementById('confirm-no-button'),
+                }
+            };
+            
+            const config = {
+                numRows: 12,
+                numCols: 7,
+                storageKey: 'weeklyPlannerData-Neon-v3', // Updated version
+            };
+            let plannerData = {};
+
+            // --- Modal Logic ---
+            const modal = {
+                show: () => {
+                    elements.modal.container.classList.remove('hidden');
+                    setTimeout(() => {
+                        elements.modal.container.classList.remove('opacity-0');
+                        elements.modal.container.querySelector('.modal-content').classList.remove('scale-95');
+                    }, 10);
+                },
+                hide: () => {
+                    elements.modal.container.classList.add('opacity-0');
+                    elements.modal.container.querySelector('.modal-content').classList.add('scale-95');
+                    setTimeout(() => elements.modal.container.classList.add('hidden'), 300);
+                }
+            };
+
+            const data = {
+                load: () => {
+                    const savedData = localStorage.getItem(config.storageKey);
+                    plannerData = savedData ? JSON.parse(savedData) : {};
+                },
+                save: () => {
+                    localStorage.setItem(config.storageKey, JSON.stringify(plannerData));
+                }
+            };
+
+            const table = {
+                generate: () => {
+                    let html = '';
+                    for (let i = 0; i < config.numRows; i++) {
+                        html += '<tr class="transition-colors">';
+                        html += `<td class="p-2 text-center font-bold text-cyan-400 align-middle border-l border-slate-700">${i + 1}</td>`;
+                        for (let j = 0; j < config.numCols; j++) {
+                            const cellId = `cell-${i}-${j}`;
+                            const content = plannerData[cellId] || '';
+                            html += `<td class="border-l border-slate-700 align-top">
+                                         <div id="${cellId}" class="editable-cell">${content}</div>
+                                     </td>`;
+                        }
+                        html += '</tr>';
+                    }
+                    elements.tableBody.innerHTML = html;
+                },
+                updateCell: (cell, content) => {
+                    if (cell) {
+                        cell.innerHTML = content;
+                        plannerData[cell.id] = content;
+                        data.save();
+                    }
+                }
+            };
+            
+            function addItemToSchedule() {
+                const subject = elements.subjectSelect.value;
+                const customText = elements.durationInput.value;
+                const dayIndex = parseInt(elements.daySelect.value, 10);
+
+                const content = `
+                    <button class="delete-item-btn" title="حذف"><i class="fa-solid fa-xmark"></i></button>
+                    <div class='font-bold text-sky-400 text-sm'>${subject}</div>
+                    ${customText ? `<div class='text-xs text-slate-400 mt-1'>${customText}</div>` : ''}
+                `;
+
+                let cellPlaced = false;
+                for (let i = 0; i < config.numRows; i++) {
+                    const cellId = `cell-${i}-${dayIndex}`;
+                    const cell = document.getElementById(cellId);
+                    if (!plannerData[cellId] || cell.innerHTML.trim() === '') {
+                        table.updateCell(cell, content);
+                        cellPlaced = true;
+                        break;
+                    }
+                }
+
+                if (!cellPlaced) alert('برنامه این روز پر است!');
+            }
+
+            function deleteItemFromSchedule(e) {
+                if (e.target.closest('.delete-item-btn')) {
+                    const cell = e.target.closest('.editable-cell');
+                    if (cell) {
+                        table.updateCell(cell, '');
+                    }
+                }
+            }
+
+            // FIXED: clearSchedule function now uses the modal
+            function clearSchedule() {
+                plannerData = {};
+                data.save();
+                table.generate();
+                modal.hide();
+            }
+
+            function exportToExcel() {
+                const headers = ["#", "شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+                const sheetData = [headers];
+
+                const stripHtml = (html) => {
+                    let doc = new DOMParser().parseFromString(html, 'text/html');
+                    doc.querySelector('.delete-item-btn')?.remove();
+                    return (doc.body.textContent || "").trim().replace(/\n\s*\n/g, '\n');
+                }
+
+                for (let i = 0; i < config.numRows; i++) {
+                    const row = [`${i + 1}`];
+                    for (let j = 0; j < config.numCols; j++) {
+                        const cellId = `cell-${i}-${j}`;
+                        const content = plannerData[cellId] ? stripHtml(plannerData[cellId]) : "";
+                        row.push(content);
+                    }
+                    sheetData.push(row);
+                }
+
+                const ws = XLSX.utils.aoa_to_sheet(sheetData);
+                ws['!cols'] = [{wch:5}, {wch:20}, {wch:20}, {wch:20}, {wch:20}, {wch:20}, {wch:20}, {wch:20}];
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "برنامه هفتگی");
+                XLSX.writeFile(wb, "برنامه_هفتگی.xlsx");
+            }
+
+            function updateLiveDate() {
+                if (elements.liveDate) {
+                    const now = new Date();
+                    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                    elements.liveDate.textContent = now.toLocaleDateString('fa-IR', options);
+                }
+            }
+
+            // --- Event Listeners ---
+            elements.addButton.addEventListener('click', addItemToSchedule);
+            elements.exportButton.addEventListener('click', exportToExcel);
+            elements.clearButton.addEventListener('click', modal.show); // Show modal on click
+            elements.modal.yesButton.addEventListener('click', clearSchedule); // Clear only on "yes"
+            elements.modal.noButton.addEventListener('click', modal.hide); // Hide modal on "no"
+            elements.tableBody.addEventListener('click', deleteItemFromSchedule);
+
+            // --- Initial Load ---
+            updateLiveDate();
+            data.load();
+            table.generate();
+        });
+    </script>
+</body>
+</html>
